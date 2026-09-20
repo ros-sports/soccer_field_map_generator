@@ -25,4 +25,4 @@ parameters:
   distance_decay: 0.0
   invert: true
   cross_length: 30
-  dot_diameter: 10
+  disc_diameter: 10

@@ -77,28 +77,28 @@ python -m soccer_field_map_generator.cli [output_file] [config_file] [options]
 
 ### Center and penalty marks
 
-The GUI's **Mark Type** selector switches between **Dot** (`mark_type: point`
+The GUI's **Mark Shape** selector switches between **Disc** (`mark_type: point`
 in YAML) and **Cross** (`mark_type: cross`). The selection applies to the center
-mark and both penalty marks in line maps. New GUI configurations use dots.
+mark and both penalty marks in line maps. New GUI configurations use discs.
 
 - **Cross Length** (`cross_length`) is the full endpoint-to-endpoint span of each
   cross bar in centimeters. Stroke caps extend beyond the endpoints, and
   `stroke_width` controls the bar thickness.
-- **Dot Diameter** (`dot_diameter`) is the diameter of the filled circle in
+- **Disc Diameter** (`disc_diameter`) is the diameter of the filled circle in
   centimeters, independent of `stroke_width`.
 
 Both dimensions must be positive integers. The GUI enables the dimension control
 for the selected shape and saves both dimensions. Odd dimensions retain their
 half-pixel endpoints or radius during rasterization.
 
-See [the dot-mark configuration](examples/dot_marks.yaml) for a complete CLI input.
-Choose the dot diameter for the field type from the HSL rules'
+See [the disc-mark configuration](examples/disc_marks.yaml) for a complete CLI input.
+Choose the disc diameter for the field type from the HSL rules'
 [field dimensions](https://github.com/RoboCup-HumanoidSoccerLeague/HSL-Rules/blob/06c44d4b0ea2fd3cd4fdcc2a7cb907f6ace400dc/rules/environment.tex#L102-L119).
 The GUI default corresponds to the small and middle fields; large fields require
 the corresponding diameter from the table.
 
 Older configurations without these dimensions retain the previous fixed cross
-length and the dot diameter derived from their stroke width. Loading and saving
+length and the disc diameter derived from their stroke width. Loading and saving
 an older configuration makes those dimensions explicit.
 
 `field_feature_size` continues to control feature-map representations, including

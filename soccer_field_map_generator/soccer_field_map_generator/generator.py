@@ -56,22 +56,22 @@ def mark_dimensions(parameters):
     """Resolve physical mark dimensions, preserving legacy configurations."""
     dimensions = (
         parameters.get('cross_length', 30),
-        parameters.get('dot_diameter', parameters['stroke_width'] * 4),
+        parameters.get('disc_diameter', parameters['stroke_width'] * 4),
     )
-    for name, value in zip(('cross_length', 'dot_diameter'), dimensions):
+    for name, value in zip(('cross_length', 'disc_diameter'), dimensions):
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise ValueError(f'{name} must be a positive integer in cm')
     return dimensions
 
 
-def draw_mark(img, point, color, mark_type, stroke_width, cross_length, dot_diameter):
+def draw_mark(img, point, color, mark_type, stroke_width, cross_length, disc_diameter):
     """Draw physical field marks using subpixel endpoints and radii."""
     x, y = point[0] * 2, point[1] * 2
     if mark_type == MarkTypes.POINT:
-        if dot_diameter % 2:
-            cv2.circle(img, (x, y), dot_diameter, color, -1, shift=1)
+        if disc_diameter % 2:
+            cv2.circle(img, (x, y), disc_diameter, color, -1, shift=1)
         else:
-            cv2.circle(img, point, dot_diameter // 2, color, -1)
+            cv2.circle(img, point, disc_diameter // 2, color, -1)
     elif mark_type == MarkTypes.CROSS:
         cv2.line(
             img,
@@ -125,7 +125,7 @@ def generate_map_image(parameters):
     goal_back = parameters['goal_back']  # Draw goal back area
 
     stroke_width = parameters['stroke_width']
-    cross_length, dot_diameter = mark_dimensions(parameters)
+    cross_length, disc_diameter = mark_dimensions(parameters)
     field_length = parameters['field_length']
     field_width = parameters['field_width']
     goal_depth = parameters['goal_depth']
@@ -259,7 +259,7 @@ def generate_map_image(parameters):
                 mark_type,
                 stroke_width,
                 cross_length,
-                dot_diameter,
+                disc_diameter,
             )
 
         # Draw goal area
@@ -742,7 +742,7 @@ def load_config_file(file) -> Optional[dict]:
         and config_file['header']['type'] == 'map_generator_config'
     ):
         parameters = config_file['parameters'].copy()
-        cross_length, dot_diameter = mark_dimensions(parameters)
+        cross_length, disc_diameter = mark_dimensions(parameters)
         parameters.setdefault('cross_length', cross_length)
-        parameters.setdefault('dot_diameter', dot_diameter)
+        parameters.setdefault('disc_diameter', disc_diameter)
         return parameters

@@ -25,7 +25,7 @@ import yaml
 
 @pytest.fixture
 def parameters():
-    config = Path(__file__).parents[2] / 'examples' / 'dot_marks.yaml'
+    config = Path(__file__).parents[2] / 'examples' / 'disc_marks.yaml'
     with config.open() as stream:
         return load_config_file(stream)
 
@@ -41,7 +41,7 @@ def penalty_crop(parameters):
 
 @pytest.mark.parametrize('mark_type', ['point', 'cross'])
 def test_legacy_rendering(parameters, mark_type):
-    parameters.pop('dot_diameter')
+    parameters.pop('disc_diameter')
     parameters.pop('cross_length')
     parameters.update(mark_type=mark_type, invert=False)
     expected = np.zeros((81, 81, 3), dtype=np.uint8)
@@ -57,7 +57,7 @@ def test_legacy_rendering(parameters, mark_type):
 @pytest.mark.parametrize(
     'mark_type, dimension',
     [
-        ('point', 'dot_diameter'),
+        ('point', 'disc_diameter'),
         ('cross', 'cross_length'),
     ],
 )
@@ -70,18 +70,18 @@ def test_mark_dimensions_are_independent(parameters, mark_type, dimension):
     assert not np.array_equal(penalty_crop(parameters), before)
 
 
-def test_dot_is_independent_of_line_width(parameters):
+def test_disc_is_independent_of_line_width(parameters):
     before = penalty_crop(parameters)
     parameters['stroke_width'] *= 2
     np.testing.assert_array_equal(penalty_crop(parameters), before)
 
 
-def test_odd_dot_diameter_preserves_half_pixel_radius(parameters):
-    parameters.update(dot_diameter=15, invert=False)
+def test_odd_disc_diameter_preserves_half_pixel_radius(parameters):
+    parameters.update(disc_diameter=15, invert=False)
     expected = np.zeros((81, 81, 3), dtype=np.uint8)
     cv2.circle(expected, (80, 80), 15, (255, 255, 255), -1, shift=1)
     np.testing.assert_array_equal(penalty_crop(parameters), expected)
-    parameters['dot_diameter'] = 14
+    parameters['disc_diameter'] = 14
     assert not np.array_equal(penalty_crop(parameters), expected)
 
 
@@ -92,12 +92,12 @@ def test_odd_dot_diameter_preserves_half_pixel_radius(parameters):
 def test_feature_maps_are_unchanged(parameters, map_type, style):
     parameters.update(map_type=map_type, field_feature_style=style)
     before = generate_map_image(parameters)
-    parameters.update(cross_length=60, dot_diameter=20)
+    parameters.update(cross_length=60, disc_diameter=20)
     np.testing.assert_array_equal(generate_map_image(parameters), before)
 
 
 def test_load_legacy_config_resolves_dimensions(parameters):
-    parameters.pop('dot_diameter')
+    parameters.pop('disc_diameter')
     parameters.pop('cross_length')
     parameters.update(mark_type='cross', stroke_width=7)
     stream = StringIO(
@@ -111,13 +111,13 @@ def test_load_legacy_config_resolves_dimensions(parameters):
     loaded = load_config_file(stream)
     assert loaded['mark_type'] == 'cross'
     assert loaded['cross_length'] == 30
-    assert loaded['dot_diameter'] == 28
+    assert loaded['disc_diameter'] == 28
     np.testing.assert_array_equal(
         generate_map_image(loaded), generate_map_image(parameters)
     )
 
 
-@pytest.mark.parametrize('dimension', ['cross_length', 'dot_diameter'])
+@pytest.mark.parametrize('dimension', ['cross_length', 'disc_diameter'])
 @pytest.mark.parametrize('value', [0, -1, 1.5, True])
 def test_invalid_dimensions(parameters, dimension, value):
     parameters[dimension] = value
@@ -128,7 +128,7 @@ def test_invalid_dimensions(parameters, dimension, value):
 @pytest.mark.parametrize(
     'mark_type, dimension',
     [
-        ('point', 'dot_diameter'),
+        ('point', 'disc_diameter'),
         ('cross', 'cross_length'),
     ],
 )

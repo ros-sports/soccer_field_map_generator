@@ -236,8 +236,8 @@ class MapGeneratorGUI:
                 'mark_type': {
                     'type': MarkTypes,
                     'default': MarkTypes.POINT,
-                    'value_labels': {'point': 'Dot', 'cross': 'Cross'},
-                    'label': 'Mark Type',
+                    'value_labels': {'point': 'Disc', 'cross': 'Cross'},
+                    'label': 'Mark Shape',
                     'tooltip': 'Type of the marks (penalty mark, center point)',
                 },
                 'cross_length': {
@@ -247,11 +247,11 @@ class MapGeneratorGUI:
                     'tooltip': 'Full endpoint span of each cross bar in cm; '
                     'stroke caps extend beyond the endpoints',
                 },
-                'dot_diameter': {
+                'disc_diameter': {
                     'type': int,
                     'default': 10,
-                    'label': 'Dot Diameter',
-                    'tooltip': 'Diameter of center and penalty dots in cm',
+                    'label': 'Disc Diameter',
+                    'tooltip': 'Diameter of center and penalty discs in cm',
                 },
                 'field_feature_style': {
                     'type': FieldFeatureStyles,
@@ -424,7 +424,7 @@ class MapGeneratorGUI:
             mark_type = self.parameter_input.get_parameter('mark_type')
             for name, enabled in (
                 ('cross_length', mark_type == MarkTypes.CROSS.value),
-                ('dot_diameter', mark_type == MarkTypes.POINT.value),
+                ('disc_diameter', mark_type == MarkTypes.POINT.value),
             ):
                 widget = self.parameter_input.parameter_ui_elements[name]['ui_element']
                 widget.configure(state='normal' if enabled else 'disabled')
