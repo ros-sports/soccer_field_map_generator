@@ -52,6 +52,47 @@ def drawCross(img, point, color, width=5, length=15):
     img = cv2.line(img, horizontal_start, horizontal_end, color, width)
 
 
+def mark_dimensions(parameters):
+    """Resolve physical mark dimensions, preserving legacy configurations."""
+    dimensions = (
+        parameters.get('cross_length', 30),
+        parameters.get('dot_diameter', parameters['stroke_width'] * 4),
+    )
+    for name, value in zip(('cross_length', 'dot_diameter'), dimensions):
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise ValueError(f'{name} must be a positive integer in cm')
+    return dimensions
+
+
+def draw_mark(img, point, color, mark_type, stroke_width, cross_length, dot_diameter):
+    """Draw physical field marks using subpixel endpoints and radii."""
+    x, y = point[0] * 2, point[1] * 2
+    if mark_type == MarkTypes.POINT:
+        if dot_diameter % 2:
+            cv2.circle(img, (x, y), dot_diameter, color, -1, shift=1)
+        else:
+            cv2.circle(img, point, dot_diameter // 2, color, -1)
+    elif mark_type == MarkTypes.CROSS:
+        cv2.line(
+            img,
+            (x - cross_length, y),
+            (x + cross_length, y),
+            color,
+            stroke_width,
+            shift=1,
+        )
+        cv2.line(
+            img,
+            (x, y - cross_length),
+            (x, y + cross_length),
+            color,
+            stroke_width,
+            shift=1,
+        )
+    else:
+        raise NotImplementedError('Mark type not implemented')
+
+
 def drawDistance(image, decay_factor):
     # Calc distances
     distance_map = ndimage.distance_transform_edt(255 - image)
@@ -84,6 +125,7 @@ def generate_map_image(parameters):
     goal_back = parameters['goal_back']  # Draw goal back area
 
     stroke_width = parameters['stroke_width']
+    cross_length, dot_diameter = mark_dimensions(parameters)
     field_length = parameters['field_length']
     field_width = parameters['field_width']
     goal_depth = parameters['goal_depth']
@@ -203,25 +245,22 @@ def generate_map_image(parameters):
             img, middle_point, center_circle_diameter // 2, color, stroke_width
         )
 
-        # Draw center mark (point or cross)
+        # Draw physical center and penalty marks independently of feature sizes.
+        mark_points = []
         if center_point:
-            if mark_type == MarkTypes.POINT:
-                img = cv2.circle(img, middle_point, stroke_width * 2, color, -1)
-            elif mark_type == MarkTypes.CROSS:
-                drawCross(img, middle_point, color, stroke_width)
-            else:
-                raise NotImplementedError('Mark type not implemented')
-
-        # Draw penalty marks (point or cross)
+            mark_points.append(middle_point)
         if penalty_mark:
-            if mark_type == MarkTypes.POINT:
-                img = cv2.circle(img, penalty_mark_left, stroke_width * 2, color, -1)
-                img = cv2.circle(img, penalty_mark_right, stroke_width * 2, color, -1)
-            elif mark_type == MarkTypes.CROSS:
-                drawCross(img, penalty_mark_left, color, stroke_width)
-                drawCross(img, penalty_mark_right, color, stroke_width)
-            else:
-                raise NotImplementedError('Mark type not implemented')
+            mark_points.extend((penalty_mark_left, penalty_mark_right))
+        for point in mark_points:
+            draw_mark(
+                img,
+                point,
+                color,
+                mark_type,
+                stroke_width,
+                cross_length,
+                dot_diameter,
+            )
 
         # Draw goal area
         img = cv2.rectangle(
@@ -702,4 +741,8 @@ def load_config_file(file) -> Optional[dict]:
         and config_file['header']['version'] == '1.0'
         and config_file['header']['type'] == 'map_generator_config'
     ):
-        return config_file['parameters']
+        parameters = config_file['parameters'].copy()
+        cross_length, dot_diameter = mark_dimensions(parameters)
+        parameters.setdefault('cross_length', cross_length)
+        parameters.setdefault('dot_diameter', dot_diameter)
+        return parameters
