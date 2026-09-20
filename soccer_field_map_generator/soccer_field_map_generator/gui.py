@@ -34,7 +34,6 @@ import yaml
 
 
 class MapGeneratorParamInput(tk.Frame):
-
     def __init__(
         self, parent, update_hook: callable, parameter_definitions: dict[str, dict]
     ):
@@ -64,7 +63,12 @@ class MapGeneratorParamInput(tk.Frame):
                 ui_element.bind('<KeyRelease>', update_hook)
             elif issubclass(parameter_definition['type'], Enum):
                 variable = tk.StringVar(value=parameter_definition['default'].value)
-                values = [enum.value for enum in parameter_definition['type']]
+                labels = parameter_definition.get('value_labels', {})
+                values = [
+                    labels.get(enum.value, enum.value)
+                    for enum in parameter_definition['type']
+                ]
+                variable.set(labels.get(variable.get(), variable.get()))
                 ui_element = ttk.Combobox(self, values=values, textvariable=variable)
                 ui_element.bind('<<ComboboxSelected>>', update_hook)
             else:
@@ -94,16 +98,17 @@ class MapGeneratorParamInput(tk.Frame):
 
     def get_parameters(self):
         return {
-            parameter_name: parameter_value.get()
-            for parameter_name, parameter_value in self.parameter_values.items()
+            parameter_name: self.get_parameter(parameter_name)
+            for parameter_name in self.parameter_values
         }
 
     def get_parameter(self, parameter_name):
-        return self.parameter_values[parameter_name].get()
+        value = self.parameter_values[parameter_name].get()
+        labels = self.parameter_definitions[parameter_name].get('value_labels', {})
+        return {label: key for key, label in labels.items()}.get(value, value)
 
 
 class MapGeneratorGUI:
-
     def __init__(self, root: tk.Tk):
         # Set ttk theme
         s = ttk.Style()
@@ -230,9 +235,23 @@ class MapGeneratorGUI:
                 },
                 'mark_type': {
                     'type': MarkTypes,
-                    'default': MarkTypes.CROSS,
-                    'label': 'Mark Type',
+                    'default': MarkTypes.POINT,
+                    'value_labels': {'point': 'Disc', 'cross': 'Cross'},
+                    'label': 'Mark Shape',
                     'tooltip': 'Type of the marks (penalty mark, center point)',
+                },
+                'cross_length': {
+                    'type': int,
+                    'default': 30,
+                    'label': 'Cross Length',
+                    'tooltip': 'Full endpoint span of each cross bar in cm; '
+                    'stroke caps extend beyond the endpoints',
+                },
+                'disc_diameter': {
+                    'type': int,
+                    'default': 10,
+                    'label': 'Disc Diameter',
+                    'tooltip': 'Diameter of center and penalty discs in cm',
                 },
                 'field_feature_style': {
                     'type': FieldFeatureStyles,
@@ -312,15 +331,21 @@ class MapGeneratorGUI:
         )
         if file:
             # Load the config file
-            config = load_config_file(file)
+            try:
+                config = load_config_file(file)
+            except ValueError as e:
+                tk.messagebox.showerror('Error', str(e))
+                return
             if config is None:
                 # Show error box and return if the file is invalid
                 tk.messagebox.showerror('Error', 'Invalid config file')
                 return
             # Set the parameters in the gui
             for parameter_name, parameter_value in config.items():
+                definition = self.parameter_input.parameter_definitions[parameter_name]
+                labels = definition.get('value_labels', {})
                 self.parameter_input.parameter_values[parameter_name].set(
-                    parameter_value
+                    labels.get(parameter_value, parameter_value)
                 )
             # Update the map
             self.update_map()
@@ -396,9 +421,16 @@ class MapGeneratorGUI:
     def update_map(self, *args):
         # Generate and display the map on the canvas
         try:
+            mark_type = self.parameter_input.get_parameter('mark_type')
+            for name, enabled in (
+                ('cross_length', mark_type == MarkTypes.CROSS.value),
+                ('disc_diameter', mark_type == MarkTypes.POINT.value),
+            ):
+                widget = self.parameter_input.parameter_ui_elements[name]['ui_element']
+                widget.configure(state='normal' if enabled else 'disabled')
             generated_map = generate_map_image(self.parameter_input.get_parameters())
             self.display_map(generated_map)
-        except tk.TclError as e:
+        except (tk.TclError, ValueError) as e:
             print(f"Invalid input for map generation. '{e}'")
 
     def display_map(self, image):
